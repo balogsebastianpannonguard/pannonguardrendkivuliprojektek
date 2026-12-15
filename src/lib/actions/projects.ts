@@ -18,6 +18,7 @@ import {
   tasksCol,
   type ProjectDocument,
 } from "@/lib/projects";
+import { deleteProjectFiles } from "@/lib/project-files";
 import { requireUser } from "@/lib/session";
 
 /** Új projekt; csak az adminisztrátor hozhat létre. A létrehozó automatikusan projektvezető. */
@@ -89,6 +90,7 @@ export async function deleteProject(_previous: FormState, formData: FormData): P
     (await membersCol()).deleteMany({ projectId: id }),
     (await invitesCol()).deleteMany({ projectId: id }),
     (await activityCol()).deleteMany({ projectId: id }),
+    deleteProjectFiles(id),
   ]);
   await (await projectsCol()).deleteOne({ _id: id });
   revalidatePath("/projektek");

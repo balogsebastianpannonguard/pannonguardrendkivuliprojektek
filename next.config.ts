@@ -16,6 +16,8 @@ const contentSecurityPolicy = [
   "frame-ancestors 'none'",
 ].join("; ");
 
+const fileContentSecurityPolicy = ["default-src 'none'", "img-src 'self' data:", "style-src 'unsafe-inline'", "object-src 'self'", "frame-ancestors 'self'"].join("; ");
+
 const common = [
   { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains" },
   { key: "X-Content-Type-Options", value: "nosniff" },
@@ -41,8 +43,14 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       {
-        source: "/:path*",
+        // Minden oldal, kivéve a projekt-dokumentumok eredeti fájljait.
+        source: "/((?!projektek/[^/]+/dokumentumok/fajl/).*)",
         headers: [{ key: "Content-Security-Policy", value: contentSecurityPolicy }, { key: "X-Frame-Options", value: "DENY" }, ...common],
+      },
+      {
+        // A feltöltött fájl (PDF-, képelőnézet) csak a saját oldalunkba ágyazható, és semmilyen szkriptet nem futtat.
+        source: "/projektek/:id/dokumentumok/fajl/:fileId",
+        headers: [{ key: "Content-Security-Policy", value: fileContentSecurityPolicy }, { key: "X-Frame-Options", value: "SAMEORIGIN" }, ...common],
       },
     ];
   },

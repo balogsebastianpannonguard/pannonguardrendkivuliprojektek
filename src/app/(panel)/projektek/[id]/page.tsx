@@ -6,6 +6,8 @@ import {
   AlertTriangle,
   ArrowLeft,
   CalendarClock,
+  FolderOpen,
+  ChartGantt,
   History,
   KanbanSquare,
   ListChecks,
@@ -17,11 +19,15 @@ import { Avatar } from "@/components/avatar";
 import { DeleteProjectForm } from "@/components/delete-project-form";
 import { InviteForm } from "@/components/invite-form";
 import { MemberRow, RevokeInviteButton } from "@/components/member-row";
+import { ProjectDocs } from "@/components/project-docs";
 import { ProjectForm } from "@/components/project-form";
 import { TaskCard, type TaskView } from "@/components/task-card";
 import { TaskForm } from "@/components/task-form";
+import { Timeline } from "@/components/timeline";
 import { Empty, Panel, Pill, Skeleton } from "@/components/ui";
-import { formatShortDate, formatStamp } from "@/lib/dates";
+import { dayKey, formatShortDate, formatStamp } from "@/lib/dates";
+import { mailAvailable } from "@/lib/mail";
+import { listProjectFiles } from "@/lib/project-files";
 import {
   MEMBER_ROLES,
   PROJECT_STATUS,
@@ -36,6 +42,7 @@ import {
   listMembers,
   projectAccess,
   tasksCol,
+  todayKey,
   type TaskDocument,
 } from "@/lib/projects";
 import { ObjectId } from "mongodb";
@@ -47,6 +54,8 @@ export const metadata: Metadata = { title: "Projekt" };
 const VIEWS = [
   { key: "tabla", label: "Tábla", icon: KanbanSquare },
   { key: "lista", label: "Lista", icon: ListChecks },
+  { key: "idovonal", label: "Idővonal", icon: ChartGantt },
+  { key: "dokumentumok", label: "Dokumentumok", icon: FolderOpen },
   { key: "tagok", label: "Tagok", icon: UsersRound },
   { key: "aktivitas", label: "Aktivitás", icon: History },
   { key: "beallitasok", label: "Beállítások", icon: Settings },
@@ -207,6 +216,26 @@ async function Detail({ params, searchParams }: Pick<PageProps<"/projektek/[id]"
         </div>
       )}
 
+      {view === "idovonal" && (
+        <div className="space-y-4">
+          {canContribute && <TaskForm projectId={String(project._id)} people={people} />}
+          <Timeline
+            today={todayKey()}
+            emptyText="Még nincs feladat. Vegyél fel egyet az „Új feladat” gombbal, és megjelenik az idővonalon."
+            items={views.map((item) => ({
+              id: String(item.task._id),
+              href: `/projektek/${project._id}/feladat/${item.task._id}`,
+              title: item.task.title,
+              subtitle: item.assigneeName ?? "Nincs felelős",
+              status: item.task.status,
+              priority: item.task.priority,
+              start: dayKey(item.task.createdAt),
+              dueDate: item.task.dueDate,
+            }))}
+          />
+        </div>
+      )}
+      {view === "dokumentumok" && <DocumentsView projectId={project._id} canUpload={canContribute} canManage={canManage} selfId={user.id} />}
       {view === "tagok" && <MembersView projectId={String(project._id)} members={members} canManage={canManage} isAdmin={user.isAdmin} selfId={user.id} />}
       {view === "aktivitas" && <ActivityView projectId={project._id} />}
       {view === "beallitasok" && canManage && (
@@ -225,6 +254,11 @@ async function Detail({ params, searchParams }: Pick<PageProps<"/projektek/[id]"
       )}
     </div>
   );
+}
+
+async function DocumentsView({ projectId, canUpload, canManage, selfId }: { projectId: ObjectId; canUpload: boolean; canManage: boolean; selfId: string }) {
+  const files = await listProjectFiles(projectId);
+  return <ProjectDocs projectId={String(projectId)} files={files} canUpload={canUpload} canManage={canManage} selfId={selfId} mailOn={mailAvailable()} />;
 }
 
 async function MembersView({
