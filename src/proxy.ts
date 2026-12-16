@@ -3,7 +3,7 @@ import type { NextRequest } from "next/server";
 import { SESSION_COOKIE } from "@/lib/session-cookie";
 
 // Belépés nélkül is elérhető oldalak; a jogosultságot maguk ellenőrzik.
-const PUBLIC_PATHS = ["/login", "/regisztracio", "/meghivo", "/jelszo-visszaallitas"];
+const PUBLIC_PATHS = ["/login", "/regisztracio", "/meghivo", "/jelszo-visszaallitas", "/sso"];
 
 /**
  * Gyors, adatbázis nélküli előszűrő: süti nélkül a belépőoldalra küld. A munkamenet tényleges érvényességét

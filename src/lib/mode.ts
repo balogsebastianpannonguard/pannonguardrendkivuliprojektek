@@ -1,4 +1,5 @@
 import "server-only";
+import { SSO_EMAIL, ssoEnabled } from "@/lib/sso-account";
 
 /**
  * Ugyanaz a kód két külön telepítésként fut:
@@ -10,6 +11,8 @@ export const isPortal = APP_MODE === "portal";
 
 /** Az adminisztrátori felületre jogosult e-mail-címek (vesszővel elválasztva). Ha nincs megadva, nincs korlátozás (csak fejlesztéshez). */
 export function adminAllowed(email: string) {
+  // A bemutató-elosztó közös fiókja (csak belépőjeggyel érhető el) adminisztrátor, amíg az átléptetés be van kapcsolva.
+  if (!isPortal && ssoEnabled() && email.toLowerCase() === SSO_EMAIL) return true;
   const list = (process.env.ADMIN_EMAILS ?? "").split(/[\s,;]+/).map((item) => item.trim().toLowerCase()).filter(Boolean);
   // Éles környezetben üres lista mellett senki nem admin (különben mindenki az lenne).
   if (list.length === 0) return process.env.NODE_ENV !== "production";

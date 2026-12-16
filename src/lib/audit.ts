@@ -7,6 +7,7 @@ export type AuditEvent =
   | "register"
   | "member.join"
   | "login.success"
+  | "login.sso"
   | "login.failure"
   | "login.locked"
   | "logout"
